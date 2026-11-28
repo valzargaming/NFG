@@ -571,6 +571,14 @@
         gap: 6px;
         position: sticky;
         top: 110px;
+        max-height: calc(100vh - 126px);
+        overflow-y: auto;
+      }
+      .dz-inspector {
+        position: sticky;
+        top: 110px;
+        max-height: calc(100vh - 126px);
+        overflow-y: auto;
       }
       .dz-palette h3,
       .dz-inspector h3 {
@@ -934,6 +942,38 @@
       .dz-preview .help {
         max-width: none;
       }
+      .container.designer-wide {
+        max-width: 2880px;
+      }
+      @media (min-width: 1400px) and (orientation: landscape) {
+        .designer-wide .dz-grid {
+          grid-template-columns: minmax(170px, 220px) minmax(0, 1fr) minmax(260px, 380px);
+          gap: 18px;
+        }
+      }
+      @media (min-width: 2200px) and (orientation: landscape) {
+        .designer-wide .designer {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          column-gap: 28px;
+          align-items: start;
+        }
+        .designer-wide .designer > * {
+          grid-column: 1 / -1;
+        }
+        .designer-wide .designer > .dz-form,
+        .designer-wide .designer > .dz-output {
+          grid-column: auto;
+        }
+        .designer-wide .dz-grid {
+          grid-template-columns: minmax(150px, 200px) minmax(0, 1fr) minmax(240px, 330px);
+        }
+      }
+      @media (min-height: 1100px) {
+        .designer-wide .dz-cards {
+          min-height: 30vh;
+        }
+      }
       @media (orientation: portrait), (max-width: 1000px) {
         .dz-grid {
           grid-template-columns: minmax(0, 1fr) minmax(220px, 300px);
@@ -941,6 +981,7 @@
         }
         .dz-palette {
           position: static;
+          max-height: none;
           flex-direction: row;
           flex-wrap: wrap;
           align-items: center;
@@ -957,10 +998,20 @@
           margin-top: 0;
         }
       }
+      @media (orientation: portrait) and (min-width: 1200px) {
+        .designer-wide .dz-grid {
+          grid-template-columns: minmax(0, 1fr) minmax(260px, 380px);
+          gap: 18px;
+        }
+      }
       @media (max-width: 720px) {
         .dz-grid {
           grid-template-columns: minmax(0, 1fr);
           grid-template-areas: 'palette' 'canvas' 'inspector';
+        }
+        .dz-inspector {
+          position: static;
+          max-height: none;
         }
         .dz-card.inline {
           flex-basis: 100% !important;
@@ -1666,6 +1717,7 @@
               n.remove();
           });
           qAll(docClone, '#contents, #tabbar').forEach((n) => (n.innerHTML = ''));
+          qAll(docClone, '.designer-wide').forEach((n) => n.classList.remove('designer-wide'));
         });
         const html = '<!doctype html>\n' + docClone.outerHTML;
         return html.replace(/<body([^>]*)>/i, (m, attrs) => `<body${attrs}>${seedScript}`);
@@ -3887,11 +3939,15 @@
         Array.from(tabbar.children).forEach((t) =>
           t.classList.toggle('active', Number(t.dataset.index) === index)
         );
+        let designerShown = false;
         Array.from(contents.children).forEach((p) => {
           const shown = Number(p.dataset.index) === index;
           p.style.display = shown ? '' : 'none';
           if (shown) qAll(p, 'textarea[data-autosize]').forEach(autosizeTextarea);
+          if (shown && p.dataset.designer === 'true') designerShown = true;
         });
+        const container = contents.closest('.container');
+        if (container) container.classList.toggle('designer-wide', designerShown);
       }
 
       /**
@@ -6116,7 +6172,7 @@
         );
         return el(
           'section',
-          { className: 'dz-section', 'aria-label': 'Form' },
+          { className: 'dz-section dz-form', 'aria-label': 'Form' },
           el('h2', { className: 'dz-heading', text: '1. Form fields' }),
           el(
             'div',
