@@ -166,6 +166,27 @@ describe('designer tab', () => {
     expect(win.document.querySelector('.tab[data-designer="true"]')).toBeNull();
   });
 
+  test('widens the page only while it is shown, and never in an export', async () => {
+    const dom = await setup(TICKET);
+    const win = dom.window;
+    const container = win.document.querySelector('.container');
+    expect(container.classList.contains('designer-wide')).toBe(false);
+    openDesigner(win);
+    expect(container.classList.contains('designer-wide')).toBe(true);
+    let exported = '';
+    win.Blob = function (parts) {
+      exported = parts.join('');
+      return { size: exported.length };
+    };
+    win.URL.createObjectURL = () => 'blob://export';
+    win.confirm = () => false;
+    win.document.querySelector('button[data-export-button="true"]').click();
+    expect(exported).toContain('class="container"');
+    expect(exported).not.toContain('designer-wide"');
+    win.document.querySelector('.tab[data-index="0"]').click();
+    expect(container.classList.contains('designer-wide')).toBe(false);
+  });
+
   test('loads the first form with its fields and output lines', async () => {
     const dom = await setup(TICKET);
     const win = dom.window;
